@@ -1,17 +1,24 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Event Scanner - Tiket, Souvenir & Konsumsi</title>
+  <title>Event Scanner - Graduation KBTK NP Tunas Global Depok 2027</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
   <style>
+    #reader {
+      width: 100% !important;
+      border: none !important;
+    }
     #reader video {
       width: 100% !important;
-      height: 220px !important;
+      height: 240px !important;
       object-fit: cover !important;
       border-radius: 0.5rem;
+    }
+    #reader__dashboard {
+      display: none !important;
     }
   </style>
 </head>
@@ -19,73 +26,74 @@
 
   <div class="w-full max-w-md">
     <!-- Header -->
-    <div class="flex justify-between items-center mb-3">
+    <div class="flex justify-between items-start gap-2 mb-3 bg-slate-900/70 p-3 rounded-xl border border-slate-800">
       <div>
-        <h1 class="text-base font-bold">Scanner Panitia Event</h1>
-        <p id="connectionStatus" class="text-xs text-emerald-400">● Sistem Siap</p>
+        <h1 class="text-base font-bold leading-tight text-white">Event Check-In Scanner</h1>
+        <p class="text-xs font-semibold text-blue-400 mt-0.5">Graduation KBTK NP Tunas Global Depok 2027</p>
+        <p id="connectionStatus" class="text-[11px] text-emerald-400 mt-1">● System Ready</p>
       </div>
-      <span class="px-2 py-1 bg-slate-900 border border-slate-800 rounded text-[11px] text-slate-400">
+      <span class="shrink-0 px-2 py-1 bg-slate-950 border border-slate-800 rounded text-[11px] text-slate-400">
         Live Sync
       </span>
     </div>
 
-    <!-- Pemilih Mode Pos -->
+    <!-- Booth Mode Selector -->
     <div class="grid grid-cols-2 gap-2 mb-3 bg-slate-900 p-1 rounded-xl border border-slate-800">
-      <button type="button" id="btnModeTicket" onclick="setMode('TICKET')" class="py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white transition">
-        🎫 Pos Tiket & Souvenir
+      <button type="button" id="btnModeTicket" onclick="setMode('TICKET')" class="py-2 rounded-lg text-xs sm:text-sm font-semibold bg-blue-600 text-white transition">
+        🎫 Ticket & Souvenir
       </button>
-      <button type="button" id="btnModeFood" onclick="setMode('FOOD')" class="py-2 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition">
-        🍱 Pos Konsumsi
+      <button type="button" id="btnModeFood" onclick="setMode('FOOD')" class="py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition">
+        🍱 Refreshments
       </button>
     </div>
 
-    <!-- Area Kamera -->
+    <!-- Camera Area -->
     <div id="cameraSection" class="w-full bg-slate-900 rounded-xl overflow-hidden border border-slate-800 p-2.5">
-      <div class="relative w-full rounded-lg overflow-hidden bg-black h-[220px] flex items-center justify-center">
-        <div id="reader" class="w-full h-full"></div>
-        <div id="cameraPlaceholder" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-slate-950/90">
+      <div class="relative w-full rounded-lg overflow-hidden bg-black min-h-[240px]">
+        <div id="reader" class="w-full"></div>
+        <div id="cameraPlaceholder" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-slate-950/95">
           <span class="text-3xl mb-1.5">📷</span>
-          <p class="text-xs text-slate-300 font-medium">Kamera live belum aktif</p>
-          <p class="text-[11px] text-slate-500 mt-0.5">Gunakan tombol di bawah untuk membuka kamera</p>
+          <p class="text-xs text-slate-200 font-semibold">Live Camera Inactive</p>
+          <p id="cameraErrorDetail" class="text-[11px] text-slate-400 mt-1">Use the <b>Take Camera</b> button below to capture the QR code</p>
         </div>
       </div>
 
-      <!-- Tombol Kontrol Kamera -->
+      <!-- Camera Control Buttons -->
       <div class="mt-2.5 flex flex-col gap-2">
         <input type="file" id="nativeCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleNativeCapture(event)">
         
         <button type="button" onclick="triggerTakeCamera()" class="w-full py-3 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-bold rounded-lg text-sm shadow-lg flex items-center justify-center gap-2 transition">
           <span>📸</span>
-          <span>Take Camera / Jepret QR</span>
+          <span>Take Camera / Capture QR</span>
         </button>
 
-        <button type="button" id="btnLiveCamera" onclick="startCamera()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-lg text-xs border border-slate-700 flex items-center justify-center gap-1.5 transition">
+        <button type="button" id="btnLiveCamera" onclick="restartLiveCamera()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-lg text-xs border border-slate-700 flex items-center justify-center gap-1.5 transition">
           <span>🔄</span>
-          <span>Nyalakan / Restart Kamera Live</span>
+          <span>Start / Restart Live Camera</span>
         </button>
       </div>
       
-      <!-- Peringatan Jika Permission Kamera Belum Dinyalakan -->
+      <!-- Camera Warning -->
       <div id="permissionWarning" class="hidden mt-2.5 p-3 bg-amber-950/80 border border-amber-500 rounded-lg text-xs text-amber-100">
-        <p class="font-bold text-amber-400 text-sm mb-1">🚫 Izin Kamera Live Diblokir Browser</p>
-        <p class="leading-relaxed mb-2">Kamu tetap bisa memakai tombol <b>Take Camera / Jepret QR</b> di atas, atau aktifkan izin kamera live:</p>
+        <p class="font-bold text-amber-400 text-sm mb-1">⚠️ Live Camera Not Connected</p>
+        <p id="permissionReason" class="leading-relaxed mb-2 text-amber-200">Browser could not access the live camera. You can still use the <b>Take Camera / Capture QR</b> button above, or check the following:</p>
         <ol class="list-decimal list-inside space-y-1 text-amber-200">
-          <li>Ketuk ikon <b>gembok / pengaturan situs</b> di sebelah kiri alamat web.</li>
-          <li>Pilih menu <b>Izin (Permissions)</b> $\rightarrow$ ubah <b>Kamera</b> menjadi <b>Izinkan (Allow)</b>.</li>
+          <li>Ensure no other app is currently using the camera.</li>
+          <li>Set <b>Camera</b> permission via the lock icon next to the address bar to <b>Allow</b>, then tap <b>Start / Restart Live Camera</b>.</li>
         </ol>
       </div>
     </div>
 
-    <!-- Elemen tersembunyi untuk memproses hasil jepretan foto QR -->
-    <div id="fileReader" style="position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden;"></div>
+    <!-- Hidden Element for Native Photo QR Decoding -->
+    <div id="fileReader" style="position:fixed; left:-9999px; top:0; width:300px; height:300px; opacity:0; pointer-events:none;"></div>
 
-    <!-- Indikator Loading -->
+    <!-- Loading Indicator -->
     <div id="loadingBox" class="hidden mt-3 p-6 rounded-xl bg-slate-900 border border-slate-800 text-center">
       <div class="inline-block w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-2"></div>
-      <p id="loadingText" class="text-sm text-slate-300">Mengecek data ke Google Sheets...</p>
+      <p id="loadingText" class="text-sm text-slate-300">Checking participant data in Google Sheets...</p>
     </div>
 
-    <!-- Panel Hasil Scan -->
+    <!-- Scan Result Panel -->
     <div id="resultBox" class="hidden mt-2 p-4 rounded-xl border-2">
       <div id="resultContent"></div>
       <div id="actionButtons" class="mt-3 flex flex-col gap-2"></div>
@@ -93,9 +101,462 @@
   </div>
 
   <script>
-    // TEMPEL URL WEB APP APPS SCRIPT KAMU DI ANTARA TANDA KUTIP DI BAWAH INI:
+    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL INSIDE THE QUOTES BELOW:
     const GAS_URL = "https://script.google.com/macros/s/AKfycbyuDy02vGrhkGZjtJLmXwdOfsJrCri25ZAyqEaqB7cIatzLZMP7u2cxdC-KPLoqRqDz/exec";
 
     let currentMode = 'TICKET';
     let html5QrCode = null;
-    let
+    let isScanning = false;
+    let isProcessingScan = false;
+    let waitingNativeCamera = false;
+    let pendingQrData = null;
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('btnModeTicket').className = mode === 'TICKET'
+        ? 'py-2 rounded-lg text-xs sm:text-sm font-semibold bg-blue-600 text-white transition'
+        : 'py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition';
+      document.getElementById('btnModeFood').className = mode === 'FOOD'
+        ? 'py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-600 text-white transition'
+        : 'py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition';
+
+      if (!document.getElementById('resultBox').classList.contains('hidden') || !isScanning) {
+        resetAndStartScanner();
+      } else {
+        isProcessingScan = false;
+        pendingQrData = null;
+      }
+    }
+
+    async function stopCamera() {
+      if (html5QrCode) {
+        try {
+          if (isScanning) {
+            await html5QrCode.stop();
+          }
+        } catch (e) {}
+        try {
+          html5QrCode.clear();
+        } catch (e) {}
+      }
+      isScanning = false;
+    }
+
+    async function startCamera() {
+      const permBox = document.getElementById('permissionWarning');
+      const placeholder = document.getElementById('cameraPlaceholder');
+      const errorDetail = document.getElementById('cameraErrorDetail');
+      const permReason = document.getElementById('permissionReason');
+
+      permBox.classList.add('hidden');
+      placeholder.classList.add('hidden');
+
+      await stopCamera();
+
+      document.getElementById('cameraSection').classList.remove('hidden');
+      await new Promise(resolve => setTimeout(resolve, 120));
+
+      try {
+        html5QrCode = new Html5Qrcode("reader");
+
+        const qrConfig = {
+          fps: 10,
+          qrbox: function(viewfinderWidth, viewfinderHeight) {
+            const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+            const size = Math.max(130, Math.min(220, Math.floor(minEdge * 0.72)));
+            return { width: size, height: size };
+          }
+        };
+
+        try {
+          await html5QrCode.start({ facingMode: "environment" }, qrConfig, onScanSuccess);
+          isScanning = true;
+          return;
+        } catch (firstErr) {
+          const devices = await Html5Qrcode.getCameras();
+          if (devices && devices.length > 0) {
+            const backCam = devices.find(d => /back|rear|belakang|environment/i.test(d.label));
+            const targetCamId = backCam ? backCam.id : devices[devices.length - 1].id;
+            await html5QrCode.start(targetCamId, qrConfig, onScanSuccess);
+            isScanning = true;
+            return;
+          }
+          throw firstErr;
+        }
+      } catch (err) {
+        isScanning = false;
+        const errMsg = (err && (err.message || String(err))) || "Camera access failed";
+        errorDetail.innerText = `Detail: ${errMsg}`;
+        permReason.innerHTML = `Live camera failed to open (<i>${errMsg}</i>). You can still use the <b>Take Camera / Capture QR</b> button above, or check the following:`;
+        placeholder.classList.remove('hidden');
+        permBox.classList.remove('hidden');
+      }
+    }
+
+    async function restartLiveCamera() {
+      isProcessingScan = false;
+      pendingQrData = null;
+      document.getElementById('resultBox').classList.add('hidden');
+      document.getElementById('loadingBox').classList.add('hidden');
+      await startCamera();
+    }
+
+    async function triggerTakeCamera() {
+      await stopCamera();
+      waitingNativeCamera = true;
+      const input = document.getElementById('nativeCameraInput');
+      input.value = "";
+      input.click();
+    }
+
+    window.addEventListener('focus', () => {
+      if (waitingNativeCamera) {
+        setTimeout(() => {
+          if (waitingNativeCamera && !isProcessingScan) {
+            waitingNativeCamera = false;
+            startCamera();
+          }
+        }, 700);
+      }
+    });
+
+    function resizeImageForQr(file, maxDim = 1200) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          let width = img.width;
+          let height = img.height;
+
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          canvas.toBlob((blob) => {
+            if (!blob) {
+              resolve(file);
+              return;
+            }
+            resolve(new File([blob], "qr_capture.jpg", { type: "image/jpeg" }));
+          }, "image/jpeg", 0.9);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error("Failed to load image file."));
+        };
+        img.src = objectUrl;
+      });
+    }
+
+    async function handleNativeCapture(event) {
+      waitingNativeCamera = false;
+      const rawFile = event.target.files && event.target.files[0];
+      if (!rawFile) {
+        await startCamera();
+        return;
+      }
+
+      isProcessingScan = true;
+      document.getElementById('cameraSection').classList.add('hidden');
+      document.getElementById('resultBox').classList.add('hidden');
+      showLoading("Reading QR code from camera photo...");
+
+      try {
+        const processedFile = await resizeImageForQr(rawFile, 1200);
+        const fileScanner = new Html5Qrcode("fileReader");
+        const decodedText = await fileScanner.scanFile(processedFile, false);
+        try { fileScanner.clear(); } catch (e) {}
+        await processDecodedQr(decodedText);
+      } catch (err) {
+        hideLoading();
+        showError(
+          "QR NOT DETECTED",
+          "QR code was not detected in the photo. Make sure the image is sharp, well-lit, and the entire QR square fits inside the frame, then tap <b>Scan Next</b>."
+        );
+      }
+    }
+
+    async function callSheetsAPI(payload) {
+      if (!GAS_URL || GAS_URL.includes("GANTI_DENGAN_KODE")) {
+        throw new Error("Google Apps Script URL has not been configured in index.html.");
+      }
+      const response = await fetch(GAS_URL, {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      return await response.json();
+    }
+
+    // Parses QR payload format generated from Google Sheets:
+    // Ticket      : "Child Name - 3 Utama : A1, A2, A3, 2 tambahan : C1, C2"
+    // Refreshment : "Child Name - 2 Snack Dewasa - 1 Snack anak"
+    function parseQrPayload(decodedText) {
+      const text = decodedText.trim();
+      const lowerText = text.toLowerCase();
+      const sepIndex = text.indexOf(" - ");
+
+      if (sepIndex !== -1) {
+        const nama = text.substring(0, sepIndex).trim();
+        const detail = lowerText.substring(sepIndex + 3);
+
+        if (detail.includes("utama :")) {
+          if (nama) return { type: "TICKET", nama };
+        }
+
+        if (detail.includes("snack dewasa")) {
+          if (nama) return { type: "FOOD", nama };
+        }
+      }
+
+      if (text.startsWith("{")) {
+        const parsed = JSON.parse(text);
+        if (parsed.type && (parsed.id || parsed.nama)) return parsed;
+      }
+
+      throw new Error("Unrecognized QR format");
+    }
+
+    function getSeatBadge(seatText) {
+      const val = String(seatText || "-").trim();
+      const isBest = val.toLowerCase().includes("best");
+      const badgeStyle = isBest
+        ? "bg-purple-600/30 text-purple-200 border border-purple-500/60"
+        : "bg-slate-800 text-slate-300 border border-slate-700";
+      return `<span class="mt-1.5 inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${badgeStyle}">💺 ${val}</span>`;
+    }
+
+    async function onScanSuccess(decodedText) {
+      if (isProcessingScan) return;
+      isProcessingScan = true;
+
+      await stopCamera();
+      document.getElementById('cameraSection').classList.add('hidden');
+      document.getElementById('resultBox').classList.add('hidden');
+      await processDecodedQr(decodedText);
+    }
+
+    async function processDecodedQr(decodedText) {
+      let qrData;
+      try {
+        qrData = parseQrPayload(decodedText);
+      } catch (e) {
+        hideLoading();
+        showError("INVALID QR CODE", "The scanned QR code format is not recognized by the system.");
+        return;
+      }
+
+      if (qrData.type !== currentMode) {
+        hideLoading();
+        showError(
+          "WRONG SCANNER BOOTH!",
+          `This device is set to <b>${currentMode === 'TICKET' ? 'Ticket & Souvenir' : 'Refreshments'} Booth</b>, while the scanned code is a <b>${qrData.type === 'TICKET' ? 'Ticket' : 'Refreshment'} QR</b>.`
+        );
+        return;
+      }
+
+      showLoading("Checking participant data...");
+
+      try {
+        const res = await callSheetsAPI({
+          action: "check",
+          type: qrData.type,
+          id: qrData.id || "",
+          nama: qrData.nama || ""
+        });
+
+        hideLoading();
+
+        if (res.status === "error") {
+          showError("RECORD NOT FOUND", res.message);
+          return;
+        }
+
+        const p = res.data;
+
+        if (res.used) {
+          const title = qrData.type === 'TICKET' ? "ALREADY CHECKED IN / USED" : "REFRESHMENTS ALREADY CLAIMED";
+          const desc = qrData.type === 'TICKET'
+            ? `Participant <b>${p.nama}</b> already checked in at <b>${res.scanned_at} WIB</b>.<br>Souvenir Status (${p.souvenir}): <b>${p.status_souvenir || 'CLAIMED'}</b>.`
+            : `Refreshments for <b>${p.nama}</b> were already <b>CLAIMED</b> at <b>${res.scanned_at} WIB</b>.`;
+          showError(title, desc);
+          return;
+        }
+
+        pendingQrData = qrData;
+        const resultBox = document.getElementById('resultBox');
+        const resultContent = document.getElementById('resultContent');
+        const actionButtons = document.getElementById('actionButtons');
+        resultBox.classList.remove('hidden');
+
+        if (qrData.type === 'TICKET') {
+          resultBox.className = "mt-2 p-4 rounded-xl border-2 bg-emerald-950/40 border-emerald-500";
+          resultContent.innerHTML = `
+            <div class="flex justify-between items-center gap-2">
+              <span class="px-2 py-0.5 text-[11px] font-bold bg-emerald-600 rounded-full">VALID TICKET</span>
+              <span class="text-[10px] text-emerald-300 font-medium">Graduation 2027</span>
+            </div>
+            <h2 class="text-xl font-bold mt-2">${p.nama}</h2>
+            <p class="text-[11px] text-slate-400 font-mono break-all">${p.id}</p>
+            
+            <div class="mt-3 grid grid-cols-2 gap-2 text-center">
+              <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-700">
+                <span class="text-[11px] text-slate-400 block">Main Ticket</span>
+                <b class="text-xl block mt-0.5">${p.tiket_utama}</b>
+                ${getSeatBadge(p.posisi_utama)}
+              </div>
+              <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-700">
+                <span class="text-[11px] text-slate-400 block">Additional Ticket</span>
+                <b class="text-xl block mt-0.5">${p.tiket_tambahan}</b>
+                ${getSeatBadge(p.posisi_tambahan)}
+              </div>
+            </div>
+
+            <div class="mt-2.5 p-2.5 bg-indigo-950/70 rounded-lg border border-indigo-500/50 flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="text-lg">🎁</span>
+                <span class="text-xs text-indigo-200 font-semibold uppercase">Souvenir</span>
+              </div>
+              <span class="text-sm font-bold text-white">${p.souvenir}</span>
+            </div>
+          `;
+          actionButtons.innerHTML = `
+            <button type="button" onclick="confirmUsage()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-bold text-sm text-white shadow-lg">
+              ✔ Confirm Check-In & Hand Over Souvenir
+            </button>
+            <button type="button" onclick="resetAndStartScanner()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs text-slate-300">Cancel & Return to Camera</button>
+          `;
+        } else {
+          resultBox.className = "mt-2 p-4 rounded-xl border-2 bg-amber-950/40 border-amber-500";
+          resultContent.innerHTML = `
+            <div class="flex justify-between items-center gap-2">
+              <span class="px-2 py-0.5 text-[11px] font-bold bg-amber-600 rounded-full">VALID REFRESHMENT COUPON</span>
+              <span class="text-[10px] text-amber-300 font-medium">Graduation 2027</span>
+            </div>
+            <h2 class="text-xl font-bold mt-2">${p.nama}</h2>
+            <p class="text-[11px] text-slate-400 font-mono break-all">${p.id}</p>
+            <div class="mt-3 grid grid-cols-2 gap-2 text-center">
+              <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-700">
+                <span class="text-[11px] text-slate-400 block">Adult Snack</span>
+                <b class="text-xl">${p.konsumsi_dewasa}</b>
+              </div>
+              <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-700">
+                <span class="text-[11px] text-slate-400 block">Child Snack</span>
+                <b class="text-xl">${p.konsumsi_anak}</b>
+              </div>
+            </div>
+          `;
+          actionButtons.innerHTML = `
+            <button type="button" onclick="confirmUsage()" class="w-full py-3 bg-amber-600 hover:bg-amber-500 rounded-lg font-bold text-sm text-white shadow-lg">
+              ✔ Hand Over Refreshments & Lock Coupon
+            </button>
+            <button type="button" onclick="resetAndStartScanner()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs text-slate-300">Cancel & Return to Camera</button>
+          `;
+        }
+
+      } catch (err) {
+        hideLoading();
+        showError("CONNECTION FAILED", err.message);
+      }
+    }
+
+    async function confirmUsage() {
+      if (!pendingQrData) return;
+      document.getElementById('resultBox').classList.add('hidden');
+      showLoading("Saving to Google Sheets...");
+
+      try {
+        const res = await callSheetsAPI({
+          action: "confirm",
+          type: pendingQrData.type,
+          id: pendingQrData.id || "",
+          nama: pendingQrData.nama || ""
+        });
+
+        hideLoading();
+
+        if (res.status === "already_used") {
+          showError("ALREADY CLAIMED", res.message);
+          return;
+        }
+
+        if (res.status === "confirmed") {
+          const resultBox = document.getElementById('resultBox');
+          resultBox.classList.remove('hidden');
+          resultBox.className = "mt-2 p-4 rounded-xl border-2 bg-slate-900 border-slate-700";
+          document.getElementById('resultContent').innerHTML = `
+            <div class="text-center py-2">
+              <div class="text-3xl mb-1">✅</div>
+              <h3 class="text-base font-bold text-emerald-400">
+                ${pendingQrData.type === 'TICKET' ? 'Check-In & Souvenir Recorded!' : 'Refreshments Recorded!'}
+              </h3>
+              <p class="text-xs text-slate-400 mt-1">Saved at ${res.time} WIB</p>
+            </div>
+          `;
+          document.getElementById('actionButtons').innerHTML = `
+            <button type="button" onclick="resetAndStartScanner()" class="w-full py-3 bg-blue-600 hover:bg-blue-500 rounded-lg font-bold text-sm">
+              📷 Scan Next Participant
+            </button>
+          `;
+        }
+      } catch (err) {
+        hideLoading();
+        showError("SAVE FAILED", err.message);
+      }
+    }
+
+    function showLoading(text) {
+      document.getElementById('loadingText').innerText = text;
+      document.getElementById('loadingBox').classList.remove('hidden');
+    }
+
+    function hideLoading() {
+      document.getElementById('loadingBox').classList.add('hidden');
+    }
+
+    function showError(title, msg) {
+      const resultBox = document.getElementById('resultBox');
+      resultBox.classList.remove('hidden');
+      resultBox.className = "mt-2 p-4 rounded-xl border-2 bg-red-950/50 border-red-500";
+      document.getElementById('resultContent').innerHTML = `
+        <h3 class="text-red-400 font-bold text-base">⛔ ${title}</h3>
+        <p class="text-xs text-slate-200 mt-1.5 leading-relaxed">${msg}</p>
+      `;
+      document.getElementById('actionButtons').innerHTML = `
+        <button type="button" onclick="resetAndStartScanner()" class="w-full py-3 bg-slate-800 hover:bg-slate-700 rounded-lg font-bold text-sm">
+          📷 Scan Next
+        </button>
+      `;
+    }
+
+    async function resetAndStartScanner() {
+      pendingQrData = null;
+      isProcessingScan = false;
+      document.getElementById('resultBox').classList.add('hidden');
+      document.getElementById('loadingBox').classList.add('hidden');
+      await startCamera();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const statusEl = document.getElementById('connectionStatus');
+      if (!GAS_URL || GAS_URL.includes("GANTI_DENGAN_KODE")) {
+        statusEl.innerText = "⚠️ GAS_URL is not configured in code";
+        statusEl.className = "text-xs text-amber-400";
+      }
+      startCamera();
+    });
+  </script>
+</body>
+</html>
