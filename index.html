@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Event Scanner - Tiket, Souvenir & Konsumsi</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <!-- Menggunakan CDNJS yang lebih stabil -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col items-center p-4">
 
@@ -14,34 +15,45 @@
     <div class="flex justify-between items-center mb-4">
       <div>
         <h1 class="text-lg font-bold">Scanner Panitia Event</h1>
-        <p id="connectionStatus" class="text-xs text-emerald-400">● Terhubung ke Google Sheets</p>
+        <p id="connectionStatus" class="text-xs text-emerald-400">● Mengecek koneksi...</p>
       </div>
-      <button onclick="toggleSettings()" class="p-2 bg-slate-900 border border-slate-700 rounded-lg text-xs">
+      <button type="button" onclick="toggleSettings()" class="p-2 bg-slate-900 border border-slate-700 rounded-lg text-xs active:bg-slate-800">
         ⚙️ API URL
       </button>
+    </div>
+
+    <!-- Kotak Error / Debug Otomatis di Layar -->
+    <div id="debugBox" class="hidden mb-4 p-3 bg-red-950/80 border border-red-500 rounded-xl text-xs text-red-200">
+      <p class="font-bold text-red-400 mb-1">⚠️ Terjadi Kendala Sistem:</p>
+      <p id="debugText" class="font-mono break-words"></p>
     </div>
 
     <!-- Panel Input URL Apps Script -->
     <div id="settingsBox" class="hidden mb-4 p-3 bg-slate-900 border border-slate-700 rounded-xl text-xs">
       <label class="block text-slate-300 font-semibold mb-1">URL Web App Google Apps Script:</label>
       <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/...../exec" class="w-full p-2 bg-slate-950 border border-slate-700 rounded mb-2 text-slate-200">
-      <button onclick="saveGasUrl()" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 rounded font-bold">
+      <button type="button" onclick="saveGasUrl()" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 rounded font-bold">
         Simpan URL
       </button>
     </div>
 
     <!-- Pemilih Mode Pos -->
     <div class="grid grid-cols-2 gap-2 mb-4 bg-slate-900 p-1 rounded-xl border border-slate-800">
-      <button id="btnModeTicket" onclick="setMode('TICKET')" class="py-2.5 rounded-lg font-semibold bg-blue-600 text-white transition">
+      <button type="button" id="btnModeTicket" onclick="setMode('TICKET')" class="py-2.5 rounded-lg font-semibold bg-blue-600 text-white transition">
         🎫 Pos Tiket & Souvenir
       </button>
-      <button id="btnModeFood" onclick="setMode('FOOD')" class="py-2.5 rounded-lg font-semibold text-slate-400 hover:text-white transition">
+      <button type="button" id="btnModeFood" onclick="setMode('FOOD')" class="py-2.5 rounded-lg font-semibold text-slate-400 hover:text-white transition">
         🍱 Pos Konsumsi
       </button>
     </div>
 
-    <!-- Area Kamera -->
-    <div id="reader" class="w-full bg-black rounded-xl overflow-hidden border-2 border-slate-800"></div>
+    <!-- Area Kamera & Tombol Manual -->
+    <div class="w-full bg-slate-900 rounded-xl overflow-hidden border-2 border-slate-800 p-2">
+      <div id="reader" class="w-full rounded-lg overflow-hidden bg-black min-h-[250px] flex items-center justify-center"></div>
+      <button type="button" id="btnStartCam" onclick="startCamera()" class="mt-2 w-full py-3 bg-indigo-600 hover:bg-indigo-500 rounded-lg font-bold text-sm">
+        📷 Aktifkan / Muat Ulang Kamera
+      </button>
+    </div>
 
     <!-- Indikator Loading -->
     <div id="loadingBox" class="hidden mt-4 p-6 rounded-xl bg-slate-900 border border-slate-800 text-center">
@@ -56,16 +68,35 @@
     </div>
   </div>
 
+  <!-- Penangkap Error Global -->
   <script>
-    // TEMPEL URL WEB APP APPS SCRIPT KAMU DI ANTARA TANDA KUTIP DI BAWAH INI:
-    const https://script.google.com/macros/s/AKfycbxxwmqBvy3ZQhbx44B71gn9Ad3-m2-2VwV4wRmrOVtG8__Fe8eClSzhYycSA-FpYVX9/exec = ""; 
+    window.onerror = function(msg, url, line) {
+      const box = document.getElementById('debugBox');
+      const txt = document.getElementById('debugText');
+      if (box && txt) {
+        box.classList.remove('hidden');
+        txt.innerText = `${msg} (Baris: ${line})`;
+      }
+    };
+  </script>
+
+  <script>
+    // TEMPEL URL APPS SCRIPT DI ANTARA TANDA KUTIP DI BAWAH INI (PASTIKAN TIDAK ADA ENTER/BARIS BARU):
+    const DEFAULT_GAS_URL = "";
 
     let currentMode = 'TICKET';
-    let html5QrcodeScanner;
+    let html5QrCode = null;
+    let isScanning = false;
     let pendingQrData = null;
 
+    function showDebug(msg) {
+      const box = document.getElementById('debugBox');
+      document.getElementById('debugText').innerText = msg;
+      box.classList.remove('hidden');
+    }
+
     function getGasUrl() {
-      return localStorage.getItem('event_gas_url') || https://script.google.com/macros/s/AKfycbxxwmqBvy3ZQhbx44B71gn9Ad3-m2-2VwV4wRmrOVtG8__Fe8eClSzhYycSA-FpYVX9/exec;
+      return (localStorage.getItem('event_gas_url') || DEFAULT_GAS_URL).trim();
     }
 
     function toggleSettings() {
@@ -89,7 +120,7 @@
     function checkConnectionIndicator() {
       const statusEl = document.getElementById('connectionStatus');
       if (getGasUrl()) {
-        statusEl.innerText = "● Siap Sinkronisasi Google Sheets";
+        statusEl.innerText = "● Terhubung ke Google Sheets";
         statusEl.className = "text-xs text-emerald-400";
       } else {
         statusEl.innerText = "⚠️ URL Apps Script belum diatur (Klik ⚙️ API URL)";
@@ -109,6 +140,33 @@
       resumeScanner();
     }
 
+    async function startCamera() {
+      document.getElementById('debugBox').classList.add('hidden');
+      try {
+        if (typeof Html5Qrcode === "undefined") {
+          throw new Error("Library Html5Qrcode gagal dimuat dari internet. Coba refresh halaman.");
+        }
+
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode("reader");
+        }
+
+        if (isScanning) {
+          await html5QrCode.stop();
+          isScanning = false;
+        }
+
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          onScanSuccess
+        );
+        isScanning = true;
+      } catch (err) {
+        showDebug("Kamera gagal aktif: " + (err.message || err) + ". Pastikan izin kamera di Chrome sudah Allow.");
+      }
+    }
+
     async function callSheetsAPI(payload) {
       const url = getGasUrl();
       if (!url) throw new Error("URL Google Apps Script belum diisi.");
@@ -121,7 +179,9 @@
     }
 
     async function onScanSuccess(decodedText) {
-      html5QrcodeScanner.pause();
+      if (html5QrCode && isScanning) {
+        try { await html5QrCode.pause(true); } catch (e) {}
+      }
       document.getElementById('resultBox').classList.add('hidden');
 
       let qrData;
@@ -135,7 +195,33 @@
       if (qrData.type !== currentMode) {
         showError(
           "SALAH POS SCANNER!",
-          `HP ini aktif di <b>Pos ${currentMode === 'TICKET' ? 'Tiket & Souvenir' : 'Konsumsi'}</b>, sedangkan QR yang dipindai adalah <b>QR ${qrData.type === 'TICKET' ? 'Tiket' : 'Konsumsi'}</b>.` ); return; }  showLoading("Mengecek data ke Google Sheets...");  try { const res = await callSheetsAPI({ action: "check", type: qrData.type, id: qrData.id });  hideLoading();  if (res.status === "error") { showError("DATA TIDAK DITEMUKAN", res.message); return; }  const p = res.data;  if (res.used) { const title = qrData.type === 'TICKET' ? "SUDAH DATANG / TERPAKAI" : "KONSUMSI SUDAH DIAMBIL"; const desc = qrData.type === 'TICKET' ? `Peserta <b>${p.nama}</b> sudah check-in (termasuk klaim souvenir: <b>${p.souvenir}</b>) pada pukul <b>${res.scanned_at} WIB</b>.`
+          `Perangkat ini aktif di <b>Pos ${currentMode === 'TICKET' ? 'Tiket & Souvenir' : 'Konsumsi'}</b>, sedangkan QR yang dipindai adalah <b>QR ${qrData.type === 'TICKET' ? 'Tiket' : 'Konsumsi'}</b>.`
+        );
+        return;
+      }
+
+      showLoading("Mengecek data ke Google Sheets...");
+
+      try {
+        const res = await callSheetsAPI({
+          action: "check",
+          type: qrData.type,
+          id: qrData.id
+        });
+
+        hideLoading();
+
+        if (res.status === "error") {
+          showError("DATA TIDAK DITEMUKAN", res.message);
+          return;
+        }
+
+        const p = res.data;
+
+        if (res.used) {
+          const title = qrData.type === 'TICKET' ? "SUDAH DATANG / TERPAKAI" : "KONSUMSI SUDAH DIAMBIL";
+          const desc = qrData.type === 'TICKET'
+            ? `Peserta <b>${p.nama}</b> sudah check-in (termasuk klaim souvenir: <b>${p.souvenir}</b>) pada pukul <b>${res.scanned_at} WIB</b>.`
             : `Jatah konsumsi <b>${p.nama}</b> sudah diserahkan pada pukul <b>${res.scanned_at} WIB</b>.`;
           showError(title, desc);
           return;
@@ -165,7 +251,6 @@
               </div>
             </div>
 
-            <!-- Keterangan Souvenir -->
             <div class="mt-3 p-3 bg-indigo-950/60 rounded-lg border border-indigo-500/50 flex items-center justify-between">
               <div class="flex items-center gap-2">
                 <span class="text-xl">🎁</span>
@@ -175,10 +260,10 @@
             </div>
           `;
           actionButtons.innerHTML = `
-            <button onclick="confirmUsage()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-bold text-white shadow-lg">
+            <button type="button" onclick="confirmUsage()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-bold text-white shadow-lg">
               ✔ Konfirmasi Hadir & Serahkan Souvenir
             </button>
-            <button onclick="resumeScanner()" class="w-full py-2 bg-slate-800 rounded-lg text-sm text-slate-300">Batal</button>
+            <button type="button" onclick="resumeScanner()" class="w-full py-2 bg-slate-800 rounded-lg text-sm text-slate-300">Batal</button>
           `;
         } else {
           resultBox.className = "mt-4 p-5 rounded-xl border-2 bg-amber-950/40 border-amber-500";
@@ -198,5 +283,105 @@
             </div>
           `;
           actionButtons.innerHTML = `
-            <button onclick="
-    
+            <button type="button" onclick="confirmUsage()" class="w-full py-3 bg-amber-600 hover:bg-amber-500 rounded-lg font-bold text-white shadow-lg">
+              ✔ Serahkan Konsumsi & Kunci Kupon
+            </button>
+            <button type="button" onclick="resumeScanner()" class="w-full py-2 bg-slate-800 rounded-lg text-sm text-slate-300">Batal</button>
+          `;
+        }
+
+      } catch (err) {
+        hideLoading();
+        showError("GAGAL TERHUBUNG", "Periksa koneksi internet atau URL Apps Script: " + err.message);
+      }
+    }
+
+    async function confirmUsage() {
+      if (!pendingQrData) return;
+      document.getElementById('resultBox').classList.add('hidden');
+      showLoading("Menyimpan status ke Google Sheets...");
+
+      try {
+        const res = await callSheetsAPI({
+          action: "confirm",
+          type: pendingQrData.type,
+          id: pendingQrData.id
+        });
+
+        hideLoading();
+
+        if (res.status === "already_used") {
+          showError("TERLAMBAT / SUDAH DIKLAIM", res.message);
+          return;
+        }
+
+        if (res.status === "confirmed") {
+          const resultBox = document.getElementById('resultBox');
+          resultBox.classList.remove('hidden');
+          resultBox.className = "mt-4 p-5 rounded-xl border-2 bg-slate-900 border-slate-700";
+          document.getElementById('resultContent').innerHTML = `
+            <div class="text-center py-2">
+              <div class="text-3xl mb-1">✅</div>
+              <h3 class="text-lg font-bold text-emerald-400">
+                ${pendingQrData.type === 'TICKET' ? 'Kehadiran & Souvenir Tercatat!' : 'Konsumsi Tercatat!'}
+              </h3>
+              <p class="text-sm text-slate-400 mt-1">Tersimpan di Sheets pukul ${res.time} WIB</p>
+            </div>
+          `;
+          document.getElementById('actionButtons').innerHTML = `
+            <button type="button" onclick="resumeScanner()" class="w-full py-3 bg-blue-600 hover:bg-blue-500 rounded-lg font-bold">
+              Scan Peserta Berikutnya
+            </button>
+          `;
+        }
+      } catch (err) {
+        hideLoading();
+        showError("GAGAL MENYIMPAN", err.message);
+      }
+    }
+
+    function showLoading(text) {
+      document.getElementById('loadingText').innerText = text;
+      document.getElementById('loadingBox').classList.remove('hidden');
+    }
+
+    function hideLoading() {
+      document.getElementById('loadingBox').classList.add('hidden');
+    }
+
+    function showError(title, msg) {
+      const resultBox = document.getElementById('resultBox');
+      resultBox.classList.remove('hidden');
+      resultBox.className = "mt-4 p-5 rounded-xl border-2 bg-red-950/50 border-red-500";
+      document.getElementById('resultContent').innerHTML = `
+        <h3 class="text-red-400 font-bold text-lg">⛔ ${title}</h3>
+        <p class="text-sm text-slate-200 mt-1 leading-relaxed">${msg}</p>
+      `;
+      document.getElementById('actionButtons').innerHTML = `
+        <button type="button" onclick="resumeScanner()" class="w-full py-3 bg-slate-800 hover:bg-slate-700 rounded-lg font-bold">
+          Scan Berikutnya
+        </button>
+      `;
+    }
+
+    function resumeScanner() {
+      pendingQrData = null;
+      document.getElementById('resultBox').classList.add('hidden');
+      if (html5QrCode && isScanning) {
+        try {
+          html5QrCode.resume();
+        } catch (e) {
+          startCamera();
+        }
+      } else {
+        startCamera();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      checkConnectionIndicator();
+      startCamera();
+    });
+  </script>
+</body>
+</html>
