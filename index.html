@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Event Scanner - Graduation KBTK NP Tunas Global Depok 2027</title>
+  <title>Event Check-In - Graduation KBTK NP Tunas Global Depok 2027</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
   <style>
@@ -28,9 +28,9 @@
     <!-- Header -->
     <div class="flex justify-between items-start gap-2 mb-3 bg-slate-900/70 p-3 rounded-xl border border-slate-800">
       <div>
-        <h1 class="text-base font-bold leading-tight text-white">Event Check-In Scanner</h1>
+        <h1 class="text-base font-bold leading-tight text-white">Event Check-In</h1>
         <p class="text-xs font-semibold text-blue-400 mt-0.5">Graduation KBTK NP Tunas Global Depok 2027</p>
-        <p id="connectionStatus" class="text-[11px] text-emerald-400 mt-1">● System Ready</p>
+        <p id="connectionStatus" class="text-[11px] text-emerald-400 mt-1">● Ready to scan</p>
       </div>
       <span class="shrink-0 px-2 py-1 bg-slate-950 border border-slate-800 rounded text-[11px] text-slate-400">
         Live Sync
@@ -40,7 +40,7 @@
     <!-- Booth Mode Selector -->
     <div class="grid grid-cols-2 gap-2 mb-3 bg-slate-900 p-1 rounded-xl border border-slate-800">
       <button type="button" id="btnModeTicket" onclick="setMode('TICKET')" class="py-2 rounded-lg text-xs sm:text-sm font-semibold bg-blue-600 text-white transition">
-        🎫 Ticket & Souvenir
+        🎫 Tickets & Souvenirs
       </button>
       <button type="button" id="btnModeFood" onclick="setMode('FOOD')" class="py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition">
         🍱 Refreshments
@@ -53,8 +53,8 @@
         <div id="reader" class="w-full"></div>
         <div id="cameraPlaceholder" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-slate-950/95">
           <span class="text-3xl mb-1.5">📷</span>
-          <p class="text-xs text-slate-200 font-semibold">Live Camera Inactive</p>
-          <p id="cameraErrorDetail" class="text-[11px] text-slate-400 mt-1">Use the <b>Take Camera</b> button below to capture the QR code</p>
+          <p class="text-xs text-slate-200 font-semibold">Live Camera Paused</p>
+          <p id="cameraErrorDetail" class="text-[11px] text-slate-400 mt-1">Tap <b>Capture QR Code</b> below to scan with your camera</p>
         </div>
       </div>
 
@@ -64,22 +64,22 @@
         
         <button type="button" onclick="triggerTakeCamera()" class="w-full py-3 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-bold rounded-lg text-sm shadow-lg flex items-center justify-center gap-2 transition">
           <span>📸</span>
-          <span>Take Camera / Capture QR</span>
+          <span>Capture QR Code</span>
         </button>
 
         <button type="button" id="btnLiveCamera" onclick="restartLiveCamera()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold rounded-lg text-xs border border-slate-700 flex items-center justify-center gap-1.5 transition">
           <span>🔄</span>
-          <span>Start / Restart Live Camera</span>
+          <span>Restart Live Camera</span>
         </button>
       </div>
       
-      <!-- Camera Warning -->
+      <!-- Camera Permission / Fallback Notice -->
       <div id="permissionWarning" class="hidden mt-2.5 p-3 bg-amber-950/80 border border-amber-500 rounded-lg text-xs text-amber-100">
-        <p class="font-bold text-amber-400 text-sm mb-1">⚠️ Live Camera Not Connected</p>
-        <p id="permissionReason" class="leading-relaxed mb-2 text-amber-200">Browser could not access the live camera. You can still use the <b>Take Camera / Capture QR</b> button above, or check the following:</p>
+        <p class="font-bold text-amber-400 text-sm mb-1">Camera Access Needed</p>
+        <p id="permissionReason" class="leading-relaxed mb-2 text-amber-200">We couldn't start the live camera. You can still use <b>Capture QR Code</b> above, or check your settings:</p>
         <ol class="list-decimal list-inside space-y-1 text-amber-200">
-          <li>Ensure no other app is currently using the camera.</li>
-          <li>Set <b>Camera</b> permission via the lock icon next to the address bar to <b>Allow</b>, then tap <b>Start / Restart Live Camera</b>.</li>
+          <li>Make sure no other app is currently using the camera.</li>
+          <li>Tap the lock icon in the address bar, allow <b>Camera</b> access, and tap <b>Restart Live Camera</b>.</li>
         </ol>
       </div>
     </div>
@@ -90,7 +90,7 @@
     <!-- Loading Indicator -->
     <div id="loadingBox" class="hidden mt-3 p-6 rounded-xl bg-slate-900 border border-slate-800 text-center">
       <div class="inline-block w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-2"></div>
-      <p id="loadingText" class="text-sm text-slate-300">Checking participant data in Google Sheets...</p>
+      <p id="loadingText" class="text-sm text-slate-300">Verifying pass...</p>
     </div>
 
     <!-- Scan Result Panel -->
@@ -185,9 +185,9 @@
         }
       } catch (err) {
         isScanning = false;
-        const errMsg = (err && (err.message || String(err))) || "Camera access failed";
-        errorDetail.innerText = `Detail: ${errMsg}`;
-        permReason.innerHTML = `Live camera failed to open (<i>${errMsg}</i>). You can still use the <b>Take Camera / Capture QR</b> button above, or check the following:`;
+        const errMsg = (err && (err.message || String(err))) || "Camera unavailable";
+        errorDetail.innerText = `Status: ${errMsg}`;
+        permReason.innerHTML = `We couldn't start the live camera (<i>${errMsg}</i>). You can still use <b>Capture QR Code</b> above, or check your settings:`;
         placeholder.classList.remove('hidden');
         permBox.classList.remove('hidden');
       }
@@ -255,7 +255,7 @@
         };
         img.onerror = () => {
           URL.revokeObjectURL(objectUrl);
-          reject(new Error("Failed to load image file."));
+          reject(new Error("Couldn't process the captured image."));
         };
         img.src = objectUrl;
       });
@@ -272,7 +272,7 @@
       isProcessingScan = true;
       document.getElementById('cameraSection').classList.add('hidden');
       document.getElementById('resultBox').classList.add('hidden');
-      showLoading("Reading QR code from camera photo...");
+      showLoading("Reading QR code...");
 
       try {
         const processedFile = await resizeImageForQr(rawFile, 1200);
@@ -283,15 +283,15 @@
       } catch (err) {
         hideLoading();
         showError(
-          "QR NOT DETECTED",
-          "QR code was not detected in the photo. Make sure the image is sharp, well-lit, and the entire QR square fits inside the frame, then tap <b>Scan Next</b>."
+          "Couldn't Read QR Code",
+          "Please make sure the QR code is sharp, well-lit, and fully visible inside the frame, then try again."
         );
       }
     }
 
     async function callSheetsAPI(payload) {
       if (!GAS_URL || GAS_URL.includes("GANTI_DENGAN_KODE")) {
-        throw new Error("Google Apps Script URL has not been configured in index.html.");
+        throw new Error("App configuration incomplete. Please set the server URL.");
       }
       const response = await fetch(GAS_URL, {
         method: "POST",
@@ -354,20 +354,20 @@
         qrData = parseQrPayload(decodedText);
       } catch (e) {
         hideLoading();
-        showError("INVALID QR CODE", "The scanned QR code format is not recognized by the system.");
+        showError("Invalid QR Code", "This QR code isn't recognized for this event.");
         return;
       }
 
       if (qrData.type !== currentMode) {
         hideLoading();
         showError(
-          "WRONG SCANNER BOOTH!",
-          `This device is set to <b>${currentMode === 'TICKET' ? 'Ticket & Souvenir' : 'Refreshments'} Booth</b>, while the scanned code is a <b>${qrData.type === 'TICKET' ? 'Ticket' : 'Refreshment'} QR</b>.`
+          "Wrong Booth Selected",
+          `You're currently in <b>${currentMode === 'TICKET' ? 'Tickets & Souvenirs' : 'Refreshments'}</b> mode, but this is a <b>${qrData.type === 'TICKET' ? 'Ticket' : 'Refreshment'}</b> QR code.`
         );
         return;
       }
 
-      showLoading("Checking participant data...");
+      showLoading("Verifying pass...");
 
       try {
         const res = await callSheetsAPI({
@@ -380,17 +380,19 @@
         hideLoading();
 
         if (res.status === "error") {
-          showError("RECORD NOT FOUND", res.message);
+          const guestLabel = qrData.nama || qrData.id || "this guest";
+          showError("Guest Not Found", `We couldn't find a matching record for <b>${guestLabel}</b>. Please check the guest list.`);
           return;
         }
 
         const p = res.data;
 
         if (res.used) {
-          const title = qrData.type === 'TICKET' ? "ALREADY CHECKED IN / USED" : "REFRESHMENTS ALREADY CLAIMED";
+          const souvenirStatus = p.status_souvenir === "DIAMBIL" ? "Claimed" : (p.status_souvenir || "Claimed");
+          const title = qrData.type === 'TICKET' ? "Already Checked In" : "Already Redeemed";
           const desc = qrData.type === 'TICKET'
-            ? `Participant <b>${p.nama}</b> already checked in at <b>${res.scanned_at} WIB</b>.<br>Souvenir Status (${p.souvenir}): <b>${p.status_souvenir || 'CLAIMED'}</b>.`
-            : `Refreshments for <b>${p.nama}</b> were already <b>CLAIMED</b> at <b>${res.scanned_at} WIB</b>.`;
+            ? `<b>${p.nama}</b> checked in at <b>${res.scanned_at} WIB</b>.<br>Souvenir (${p.souvenir}): <b>${souvenirStatus}</b>.`
+            : `Refreshments for <b>${p.nama}</b> were already redeemed at <b>${res.scanned_at} WIB</b>.`;
           showError(title, desc);
           return;
         }
@@ -408,17 +410,16 @@
               <span class="px-2 py-0.5 text-[11px] font-bold bg-emerald-600 rounded-full">VALID TICKET</span>
               <span class="text-[10px] text-emerald-300 font-medium">Graduation 2027</span>
             </div>
-            <h2 class="text-xl font-bold mt-2">${p.nama}</h2>
-            <p class="text-[11px] text-slate-400 font-mono break-all">${p.id}</p>
+            <h2 class="text-xl font-bold mt-2.5 leading-snug">${p.nama}</h2>
             
             <div class="mt-3 grid grid-cols-2 gap-2 text-center">
               <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-700">
-                <span class="text-[11px] text-slate-400 block">Main Ticket</span>
+                <span class="text-[11px] text-slate-400 block">Main Tickets</span>
                 <b class="text-xl block mt-0.5">${p.tiket_utama}</b>
                 ${getSeatBadge(p.posisi_utama)}
               </div>
               <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-700">
-                <span class="text-[11px] text-slate-400 block">Additional Ticket</span>
+                <span class="text-[11px] text-slate-400 block">Additional Tickets</span>
                 <b class="text-xl block mt-0.5">${p.tiket_tambahan}</b>
                 ${getSeatBadge(p.posisi_tambahan)}
               </div>
@@ -434,48 +435,47 @@
           `;
           actionButtons.innerHTML = `
             <button type="button" onclick="confirmUsage()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg font-bold text-sm text-white shadow-lg">
-              ✔ Confirm Check-In & Hand Over Souvenir
+              ✓ Confirm Check-In
             </button>
-            <button type="button" onclick="resetAndStartScanner()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs text-slate-300">Cancel & Return to Camera</button>
+            <button type="button" onclick="resetAndStartScanner()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs text-slate-300">Cancel</button>
           `;
         } else {
           resultBox.className = "mt-2 p-4 rounded-xl border-2 bg-amber-950/40 border-amber-500";
           resultContent.innerHTML = `
             <div class="flex justify-between items-center gap-2">
-              <span class="px-2 py-0.5 text-[11px] font-bold bg-amber-600 rounded-full">VALID REFRESHMENT COUPON</span>
+              <span class="px-2 py-0.5 text-[11px] font-bold bg-amber-600 rounded-full">VALID PASS</span>
               <span class="text-[10px] text-amber-300 font-medium">Graduation 2027</span>
             </div>
-            <h2 class="text-xl font-bold mt-2">${p.nama}</h2>
-            <p class="text-[11px] text-slate-400 font-mono break-all">${p.id}</p>
+            <h2 class="text-xl font-bold mt-2.5 leading-snug">${p.nama}</h2>
             <div class="mt-3 grid grid-cols-2 gap-2 text-center">
               <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-700">
-                <span class="text-[11px] text-slate-400 block">Adult Snack</span>
+                <span class="text-[11px] text-slate-400 block">Adult Snacks</span>
                 <b class="text-xl">${p.konsumsi_dewasa}</b>
               </div>
               <div class="p-2.5 bg-slate-900 rounded-lg border border-slate-700">
-                <span class="text-[11px] text-slate-400 block">Child Snack</span>
+                <span class="text-[11px] text-slate-400 block">Kids Snacks</span>
                 <b class="text-xl">${p.konsumsi_anak}</b>
               </div>
             </div>
           `;
           actionButtons.innerHTML = `
             <button type="button" onclick="confirmUsage()" class="w-full py-3 bg-amber-600 hover:bg-amber-500 rounded-lg font-bold text-sm text-white shadow-lg">
-              ✔ Hand Over Refreshments & Lock Coupon
+              ✓ Confirm Redemption
             </button>
-            <button type="button" onclick="resetAndStartScanner()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs text-slate-300">Cancel & Return to Camera</button>
+            <button type="button" onclick="resetAndStartScanner()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs text-slate-300">Cancel</button>
           `;
         }
 
       } catch (err) {
         hideLoading();
-        showError("CONNECTION FAILED", err.message);
+        showError("Connection Error", "Unable to reach the server. Please check your internet connection and try again.");
       }
     }
 
     async function confirmUsage() {
       if (!pendingQrData) return;
       document.getElementById('resultBox').classList.add('hidden');
-      showLoading("Saving to Google Sheets...");
+      showLoading("Updating records...");
 
       try {
         const res = await callSheetsAPI({
@@ -488,7 +488,7 @@
         hideLoading();
 
         if (res.status === "already_used") {
-          showError("ALREADY CLAIMED", res.message);
+          showError("Already Redeemed", "This pass was just redeemed on another device.");
           return;
         }
 
@@ -500,20 +500,20 @@
             <div class="text-center py-2">
               <div class="text-3xl mb-1">✅</div>
               <h3 class="text-base font-bold text-emerald-400">
-                ${pendingQrData.type === 'TICKET' ? 'Check-In & Souvenir Recorded!' : 'Refreshments Recorded!'}
+                ${pendingQrData.type === 'TICKET' ? 'Check-In Complete' : 'Refreshments Redeemed'}
               </h3>
-              <p class="text-xs text-slate-400 mt-1">Saved at ${res.time} WIB</p>
+              <p class="text-xs text-slate-400 mt-1">Recorded at ${res.time} WIB</p>
             </div>
           `;
           document.getElementById('actionButtons').innerHTML = `
             <button type="button" onclick="resetAndStartScanner()" class="w-full py-3 bg-blue-600 hover:bg-blue-500 rounded-lg font-bold text-sm">
-              📷 Scan Next Participant
+              Scan Next Guest
             </button>
           `;
         }
       } catch (err) {
         hideLoading();
-        showError("SAVE FAILED", err.message);
+        showError("Update Failed", "Unable to save changes. Please check your connection and try again.");
       }
     }
 
@@ -536,7 +536,7 @@
       `;
       document.getElementById('actionButtons').innerHTML = `
         <button type="button" onclick="resetAndStartScanner()" class="w-full py-3 bg-slate-800 hover:bg-slate-700 rounded-lg font-bold text-sm">
-          📷 Scan Next
+          Scan Next
         </button>
       `;
     }
@@ -552,8 +552,8 @@
     window.addEventListener('DOMContentLoaded', () => {
       const statusEl = document.getElementById('connectionStatus');
       if (!GAS_URL || GAS_URL.includes("GANTI_DENGAN_KODE")) {
-        statusEl.innerText = "⚠️ GAS_URL is not configured in code";
-        statusEl.className = "text-xs text-amber-400";
+        statusEl.innerText = "⚠️ Server URL not configured";
+        statusEl.className = "text-[11px] text-amber-400 mt-1";
       }
       startCamera();
     });
